@@ -19,13 +19,25 @@
 // grader builds.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { buildDossier } from './vendor/makefun-game.ts';
+import { buildDossier, type DossierCaps } from './vendor/makefun-game.ts';
 
 // Named output paths, so the entrypoint carries authored lines and the
 // copy calls read as the game's own words, not the kit's starter.
 const GAME_DIR = 'game';
 const SHOTS_DIR = 'screenshots';
 const DOSSIER_FILE = 'dossier.json';
+
+// The scorer's own caps (reference/gate.json): only text_max_bytes shapes
+// the bytes; the others refuse an entry the scorer would refuse (more than
+// 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48
+// MiB of game files, in all, or a path under game/ over 1000 bytes).
+const CAPS: DossierCaps = {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
+  game_path_max_bytes: 1000,
+};
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 mkdirSync(outDir, { recursive: true });
@@ -37,6 +49,6 @@ for (const dir of [GAME_DIR, SHOTS_DIR]) {
   cpSync(dir, `${outDir}/${dir}`, { recursive: true });
 }
 
-const dossier = buildDossier(outDir);
-writeFileSync(`${outDir}/${DOSSIER_FILE}`, JSON.stringify(dossier, null, 2) + '\n');
-console.log(`GREYMAW v4b: dossier written to ${outDir}/${DOSSIER_FILE} (${JSON.stringify(dossier).length} bytes)`);
+const dossier = buildDossier(outDir, CAPS);
+writeFileSync(`${outDir}/${DOSSIER_FILE}`, dossier);
+console.log(`GREYMAW v4b: dossier written to ${outDir}/${DOSSIER_FILE} (${dossier.length} bytes)`);
